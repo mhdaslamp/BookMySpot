@@ -103,11 +103,16 @@ export class EventsService {
     });
   }
 
-  async update(id: string, dto: UpdateEventDto) {
+  private async findEventOrThrow(id: string) {
     const existing = await this.prisma.event.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException('Event not found');
     }
+    return existing;
+  }
+
+  async update(id: string, dto: UpdateEventDto) {
+    await this.findEventOrThrow(id);
 
     const eventCode = dto.eventCode.trim().toUpperCase();
     const duplicate = await this.prisma.event.findFirst({
@@ -134,10 +139,7 @@ export class EventsService {
   }
 
   async remove(id: string) {
-    const existing = await this.prisma.event.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException('Event not found');
-    }
+    await this.findEventOrThrow(id);
 
     const bookingCount = await this.prisma.booking.count({
       where: { eventId: id },
@@ -152,10 +154,7 @@ export class EventsService {
   }
 
   async addSeats(id: string, dto: AddSeatsDto) {
-    const existing = await this.prisma.event.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException('Event not found');
-    }
+    const existing = await this.findEventOrThrow(id);
 
     if (existing.dateTime <= new Date()) {
       throw new BadRequestException('Cannot add seats to a past event');

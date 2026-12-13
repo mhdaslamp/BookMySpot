@@ -17,8 +17,19 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  private normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  private sanitizeUser<T extends { passwordHash: string }>(
+    user: T,
+  ): Omit<T, 'passwordHash'> {
+    const { passwordHash: _omitted, ...safeUser } = user;
+    return safeUser;
+  }
+
   async register(dto: RegisterDto) {
-    const email = dto.email.trim().toLowerCase();
+    const email = this.normalizeEmail(dto.email);
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
@@ -39,12 +50,11 @@ export class AuthService {
       },
     });
 
-    const { passwordHash: _omitted, ...safeUser } = user;
-    return safeUser;
+    return this.sanitizeUser(user);
   }
 
   async login(dto: LoginDto) {
-    const email = dto.email.trim().toLowerCase();
+    const email = this.normalizeEmail(dto.email);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -69,10 +79,9 @@ export class AuthService {
       role: user.role,
     });
 
-    const { passwordHash: _omitted, ...safeUser } = user;
     return {
       accessToken,
-      user: safeUser,
+      user: this.sanitizeUser(user),
     };
   }
 }
