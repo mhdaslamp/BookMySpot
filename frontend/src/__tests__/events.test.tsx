@@ -96,4 +96,44 @@ describe('Events Dashboard & Booking', () => {
       );
     });
   });
+
+  it('asks for confirmation before booking tickets', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: 'e1',
+              eventCode: 'EVT-1',
+              name: 'Open Concert',
+              venue: 'Arena',
+              category: 'concert',
+              dateTime: new Date(Date.now() + 86400000).toISOString(),
+              ticketPrice: '25.00',
+              seatsAvailable: 10,
+            },
+          ]),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'b1' }), { status: 201 }),
+      );
+
+    renderEvents();
+    await screen.findByText('Open Concert');
+
+    fireEvent.click(screen.getByRole('button', { name: /book now/i }));
+    expect(screen.getByText(/are you sure you want to book/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining('/events/e1/book'),
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+  });
 });

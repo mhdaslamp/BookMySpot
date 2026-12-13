@@ -77,6 +77,7 @@ describe('My Bookings Page', () => {
     expect(cancelButtons).toHaveLength(1);
 
     fireEvent.click(cancelButtons[0]);
+    fireEvent.click(screen.getByRole('button', { name: /confirm cancel/i }));
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('/bookings/b1/cancel'),
