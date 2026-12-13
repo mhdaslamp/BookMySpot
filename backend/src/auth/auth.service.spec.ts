@@ -1,4 +1,5 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -14,12 +15,17 @@ describe('AuthService - register', () => {
     },
   };
 
+  const mockJwt = {
+    signAsync: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: JwtService, useValue: mockJwt },
       ],
     }).compile();
 
@@ -74,5 +80,57 @@ describe('AuthService - register', () => {
     ).rejects.toThrow(ConflictException);
 
     expect(mockPrisma.user.create).not.toHaveBeenCalled();
+  });
+
+  describe('login', () => {
+    it('authenticates valid credentials, normalizes email, returns signed JWT, and omits passwordHash', async () => {
+      const passwordHash = await bcrypt.hash('Password123!', 10);
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        name: 'Alice',
+        email: 'alice@example.com',
+        passwordHash,
+        role: Role.USER,
+      });
+      mockJwt.signAsync.mockResolvedValue('signed.jwt.token');
+
+      const result = await service.login({
+        email: '  ALICE@Example.com ',
+        password: 'Password123!',
+      });
+
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { email: 'alice@example.com' },
+      });
+      expect(mockJwt.signAsync).toHaveBeenCalledWith({
+        sub: 'user-1',
+        email: 'alice@example.com',
+        role: Role.USER,
+      });
+      expect(result.accessToken).toBe('signed.jwt.token');
+      expect(result.user).not.toHaveProperty('passwordHash');
+    });
+
+    it('throws UnauthorizedException for unknown email', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.login({ email: 'unknown@example.com', password: 'Password123!' }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('throws UnauthorizedException for wrong password', async () => {
+      const passwordHash = await bcrypt.hash('Password123!', 10);
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'alice@example.com',
+        passwordHash,
+        role: Role.USER,
+      });
+
+      await expect(
+        service.login({ email: 'alice@example.com', password: 'WrongPassword!' }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
   });
 });
