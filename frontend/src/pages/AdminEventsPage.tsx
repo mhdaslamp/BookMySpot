@@ -14,6 +14,7 @@ export default function AdminEventsPage() {
   const [dateTime, setDateTime] = useState('');
   const [ticketPrice, setTicketPrice] = useState('0');
   const [seatsAvailable, setSeatsAvailable] = useState('50');
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   if (user?.role !== 'ADMIN') {
@@ -66,10 +67,45 @@ export default function AdminEventsPage() {
     onError: (err: Error) => setMessage(err.message),
   });
 
-  const handleCreate = (e: FormEvent) => {
+  const updateMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/events/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          eventCode,
+          name,
+          venue,
+          category,
+          dateTime: new Date(dateTime).toISOString(),
+          ticketPrice: Number(ticketPrice),
+        }),
+      }),
+    onSuccess: () => {
+      setMessage('Event updated.');
+      setEditingId(null);
+      void queryClient.invalidateQueries({ queryKey: ['events'] });
+    },
+    onError: (err: Error) => setMessage(err.message),
+  });
+
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setMessage(null);
-    createMutation.mutate();
+    if (editingId) {
+      updateMutation.mutate(editingId);
+    } else {
+      createMutation.mutate();
+    }
+  };
+
+  const startEdit = (ev: EventItem) => {
+    setEditingId(ev.id);
+    setEventCode(ev.eventCode);
+    setName(ev.name);
+    setVenue(ev.venue);
+    setCategory(ev.category);
+    setDateTime(new Date(ev.dateTime).toISOString().slice(0, 16));
+    setTicketPrice(String(ev.ticketPrice));
   };
 
   return (
@@ -82,7 +118,7 @@ export default function AdminEventsPage() {
       )}
 
       <form
-        onSubmit={handleCreate}
+        onSubmit={handleSubmit}
         className="mt-6 grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:grid-cols-2"
       >
         <input
@@ -130,20 +166,22 @@ export default function AdminEventsPage() {
           onChange={(e) => setTicketPrice(e.target.value)}
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
         />
-        <input
-          type="number"
-          min="0"
-          placeholder="Seats Available"
-          required
-          value={seatsAvailable}
-          onChange={(e) => setSeatsAvailable(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-        />
+        {!editingId && (
+          <input
+            type="number"
+            min="0"
+            placeholder="Seats Available"
+            required
+            value={seatsAvailable}
+            onChange={(e) => setSeatsAvailable(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+          />
+        )}
         <button
           type="submit"
           className="rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
         >
-          Create Event
+          {editingId ? 'Update Event' : 'Create Event'}
         </button>
       </form>
 
@@ -162,6 +200,13 @@ export default function AdminEventsPage() {
               </p>
             </div>
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => startEdit(ev)}
+                className="rounded-lg border border-slate-600 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 onClick={() => addSeatsMutation.mutate({ id: ev.id, seats: 10 })}

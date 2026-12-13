@@ -20,6 +20,10 @@ export async function apiFetch<T>(
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      localStorage.removeItem('bookmyspot_token');
+      localStorage.removeItem('bookmyspot_user');
+    }
     let message = `Request failed (${res.status})`;
     try {
       const data = await res.json();

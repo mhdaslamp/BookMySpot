@@ -117,6 +117,12 @@ export default function EventsPage() {
         </p>
       )}
 
+      {!isLoading && !error && events.length === 0 && (
+        <p className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-center text-slate-400">
+          No upcoming events found.
+        </p>
+      )}
+
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {events.map((event) => {
           const isStarted = new Date(event.dateTime).getTime() <= Date.now();

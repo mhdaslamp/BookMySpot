@@ -33,6 +33,12 @@ export default function MyBookingsPage() {
         </p>
       )}
 
+      {!isLoading && !error && bookings.length === 0 && (
+        <p className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-6 text-center text-slate-400">
+          You have no bookings yet.
+        </p>
+      )}
+
       <div className="mt-6 space-y-4">
         {bookings.map((b) => {
           const canCancel =
