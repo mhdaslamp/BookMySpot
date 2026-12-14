@@ -54,12 +54,21 @@ See [docs/test-report.md](docs/test-report.md) for the full test suite results:
 ---
 
 ## Screenshots
-> Add screenshots of your running application in `docs/screenshots/` and link them here before final submission:
-> - Landing Page (`/`)
-> - Upcoming Events Dashboard (`/events`)
-> - Booking Confirmation Modal
-> - My Bookings & Cancel Modal (`/bookings`)
-> - Admin Event Management (`/admin/events`)
+
+### 1. Public Landing Page
+![Public Landing Page](docs/screenshots/landing-page.jpg)
+
+### 2. Upcoming Events Dashboard & Search
+![Upcoming Events Dashboard](docs/screenshots/events-dashboard.jpg)
+
+### 3. My Bookings & Cancellation
+![My Bookings](docs/screenshots/my-bookings.png)
+
+### 4. Admin Event Management — Create Event
+![Admin Create Event](docs/screenshots/admin-create-event.png)
+
+### 5. Admin Event Management — Event List & Seat Controls
+![Admin Event List](docs/screenshots/admin-event-list.jpg)
 
 ---
 
